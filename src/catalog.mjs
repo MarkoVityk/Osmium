@@ -69,6 +69,7 @@ const PICKS = [
   'cookie clicker', 'subway surfers', 'temple run 2', 'happy wheels',
   'moto x3m', 'cluster truck', 'shell shockers', 'crossy road',
   'geometry dash', 'run 3', 'bloxd', 'krunker',
+  '8 ball', 'adofai', 'jacksmith', '3d noob destroyer',
 ];
 
 export function loadCatalog() {
@@ -152,7 +153,7 @@ export function loadCatalog() {
     }))];
 
   const byName = new Map(games.map((game) => [game.name.toLowerCase(), game]));
-  const picks = PICKS.map((name) => byName.get(name)).filter(Boolean).slice(0, 12);
+  const picks = PICKS.map((name) => byName.get(name)).filter((game) => game && game.thumb).slice(0, 6);
 
   const withArt = games.filter((game) => game.thumb).length;
 

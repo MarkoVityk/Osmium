@@ -110,8 +110,21 @@ await send('Page.addScriptToEvaluateOnNewDocument', {
     } catch (e) {}
     try {
       window.__cls = 0;
-      new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; })
-        .observe({ type: 'layout-shift', buffered: true });
+      window.__clsList = [];
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          if (e.hadRecentInput) continue;
+          window.__cls += e.value;
+          window.__clsList.push({
+            v: Number(e.value.toFixed(4)),
+            s: (e.sources || []).slice(0, 3).map((x) => ({
+              n: x.node ? (x.node.className || x.node.tagName) : '?',
+              p: x.previousRect ? [Math.round(x.previousRect.x), Math.round(x.previousRect.y)] : null,
+              c: x.currentRect ? [Math.round(x.currentRect.x), Math.round(x.currentRect.y)] : null,
+            })),
+          });
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
     } catch (e) {}
   `,
 });
@@ -157,6 +170,8 @@ const metrics = await send('Runtime.evaluate', {
       responseEnd: nav ? Math.round(nav.responseEnd) : null,
       tti,
       cls: Number((window.__cls || 0).toFixed(4)),
+      clsSources: (window.__clsList || []).sort((a, b) => b.v - a.v).slice(0, 3),
+      tasks: (window.__lt || []).map(([s, d]) => [Math.round(s), Math.round(d)]),
       nodes: document.getElementsByTagName('*').length,
       htmlBytes: document.documentElement.outerHTML.length,
       longTasks: lt.length,

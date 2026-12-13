@@ -18,7 +18,7 @@ before/after numbers are in `PERF.md`.
 | `src/layout.mjs` | one page shell: head, nav, footer, quick search |
 | `src/pages.mjs` | every screen |
 | `src/assets/app.css` | the whole design, inlined into each page |
-| `src/assets/app.js` | settings, search, shortcuts, recents, player states |
+| `src/assets/app.js` | dock, feed loader, settings, search, shortcuts, recents, player states |
 | `src/assets/figtree.woff2` | the one typeface, SIL Open Font Licence |
 | `public/thumbs/` | 320 px webp artwork, one per game that has a picture |
 | `g/`, `n/`, `reactive/` | the games and the proxy, unchanged |
@@ -47,8 +47,9 @@ The server falls back to the original picture when a thumbnail is missing, so
 ## Pages
 
 - `/` search, recent games, favourites, twelve picks, new additions, counts.
-- `/games` the catalogue: search, filter (all, with artwork, new), sort,
-  60 per page, server-rendered. Search reads every name, not the visible page.
+- `/games` the catalogue: search, filter (all, with artwork, new), sort, and one
+  continuous feed that appends about six rows at a time. Search reads every name,
+  not the loaded cards. There is no pagination.
 - `/play/<id>` one game, in a frame, with favourite, reload, start over,
   fullscreen, an error state after 12 seconds, and six related games.
 - `/apps` the short app list.

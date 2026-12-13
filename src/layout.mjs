@@ -1,5 +1,5 @@
-// One shell for every page. The CSS is inlined, so first paint needs no
-// stylesheet request. Only one small script is deferred.
+// One shell for every page. CSS is inlined, so first paint needs no stylesheet
+// request. The only navigation is the bottom dock; there is no top bar.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -17,21 +17,13 @@ export const ICONS = {
   expand: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
-  back: '<path d="M15 5l-7 7 7 7"/>',
-  forward: '<path d="M9 5l7 7-7 7"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>',
-  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>',
-  command: '<path d="M9 6a2 2 0 1 0-2 2h10a2 2 0 1 0-2-2v10a2 2 0 1 0 2-2H7a2 2 0 1 0 2 2z"/>',
   play: '<path d="M8 5l11 7-11 7z"/>',
   check: '<path d="M5 12l5 5L20 7"/>',
-  alert: '<circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16h.01"/>',
-  keyboard: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>',
-  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
 };
 
-export function icon(name, cls = 'nav-icon') {
+export function icon(name, cls = '') {
   return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }
 
@@ -45,10 +37,10 @@ const NAV = [
 
 const BOOT = `(function(){try{var s=JSON.parse(localStorage.getItem('osmium.settings')||'{}');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=(s.theme==='light'||s.theme==='dark')?s.theme:(d?'dark':'light');if(s.text)document.documentElement.dataset.text=s.text;if(s.density)document.documentElement.dataset.density=s.density;if(s.motion==='reduced')document.documentElement.dataset.motion='reduced';}catch(e){}})();`;
 
-export function layout({ title, description, path: current = '/', body, stats, noSearch = false }) {
+export function layout({ title, description, path: current = '/', body, stats, narrow = false }) {
   const fullTitle = title ? `${title} · osmium` : 'osmium · browser games';
-  const nav = NAV.map(([href, iconName, label]) => `
-      <a class="nav-link" href="${href}" aria-label="${label}"${current === href ? ' aria-current="page"' : ''}>${icon(iconName)}<span>${label}</span></a>`).join('');
+  const dock = NAV.map(([href, iconName, label]) => `<a class="dock-link" href="${href}"${current === href ? ' aria-current="page"' : ''}>${icon(iconName, 'dock-icon')}<span>${label}</span></a>`).join('');
+  const count = stats ? `${stats.total.toLocaleString('en-GB')} games` : '';
 
   return `<!doctype html>
 <html lang="en">
@@ -68,65 +60,34 @@ export function layout({ title, description, path: current = '/', body, stats, n
 </head>
 <body>
 <a class="skip" href="#main">skip to content</a>
-<div class="shell">
-  <header class="rail">
-    <a class="brand" href="/">
-      <span class="brand-mark">${icon('command', 'brand-icon')}</span>
-      <span class="brand-text"><span class="brand-name">osmium</span><br><span class="brand-note">a small arcade</span></span>
-    </a>
-    <nav class="nav" aria-label="main">
-      <span class="nav-label">play</span>${nav}
-    </nav>
-    <div class="rail-foot">
-      <a class="nav-link" href="/privacy"><span>privacy</span></a>
-      <a class="nav-link" href="/about"><span>about</span></a>
-    </div>
-  </header>
-  <div class="stage">
-    <div class="topbar">
-      <span class="topbar-title">${stats ? `${stats.total.toLocaleString('en-GB')} games · ${stats.withArt} with artwork` : ''}</span>
-      ${noSearch ? '' : `<form class="search" action="/games" method="get" role="search">
-        ${icon('search')}
-        <input type="search" name="q" id="site-search" placeholder="search games" autocomplete="off" aria-label="search games">
-        <kbd class="kbd">/</kbd>
-        <button class="btn-submit" type="submit">search</button>
-      </form>`}
-      <div class="topbar-actions">
-        <button class="btn btn-icon" type="button" id="palette-open" title="quick search (control k)" aria-label="quick search">${icon('search', 'btn-icon')}</button>
-        <button class="btn btn-icon" type="button" id="theme-toggle" title="change theme" aria-label="change theme">${icon('moon', 'btn-icon')}</button>
-      </div>
-    </div>
-    <main id="main">${body}</main>
-    <footer class="footer">
-      <span>osmium · static arcade</span><span class="sep"></span>
-      <span>${stats ? `${stats.total.toLocaleString('en-GB')} games` : ''}</span><span class="sep"></span>
-      <a href="/games">catalogue</a>
-      <a href="/privacy">privacy</a>
-      <a href="/about">about</a>
-      <a href="mailto:contactosmium@duck.com">contact</a>
-      <span class="sep"></span>
-      <span>third-party games keep their own licences</span>
-    </footer>
-  </div>
-</div>
+<main id="main" class="page${narrow ? ' measure' : ''}">
+${body}
+</main>
+<footer class="foot">
+  <a href="/">osmium</a>
+  <span>${count}</span>
+  <a href="/privacy">privacy</a>
+  <a href="/about">about</a>
+  <a href="mailto:contactosmium@duck.com">contact</a>
+</footer>
+<nav class="dock" aria-label="main">${dock}</nav>
 <dialog class="palette" id="palette" aria-label="quick search">
-  <div class="palette-row">${icon('search', 'btn-icon')}
+  <div class="palette-row">
     <input type="search" id="palette-input" placeholder="search every game" aria-label="search every game" autocomplete="off">
-    <button class="close-x" type="button" id="palette-close" aria-label="close">esc</button>
+    <button class="btn btn-quiet" type="button" id="palette-close">close</button>
   </div>
   <div class="palette-list" id="palette-list" role="listbox" aria-label="results"></div>
-  <div class="palette-foot"><span>enter to open</span><span>esc to close</span><span>↑ ↓ to move</span></div>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 </body>
 </html>`;
 }
 
-export function searchForm(value = '', id = 'q') {
-  return `<form class="search" action="/games" method="get" role="search">
-    ${icon('search')}
-    <input type="search" name="q" id="${id}" value="${escapeHtml(value)}" placeholder="search games" autocomplete="off" aria-label="search games">
-    <button class="btn-submit" type="submit">search</button>
+export function searchForm(value = '', id = 'q', { large = false } = {}) {
+  return `<form class="search${large ? ' search-large' : ''}" action="/games" method="get" role="search">
+    ${icon('search', 'search-icon')}
+    <input type="search" name="q" id="${id}" value="${escapeHtml(value)}" placeholder="game name" autocomplete="off" aria-label="search games">
+    <button class="btn btn-primary" type="submit">search</button>
   </form>`;
 }
 

@@ -6,7 +6,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { loadCatalog, searchIndex, ROOT } from './src/catalog.mjs';
-import { home, gamesPage, playPage, appsPage, proxyPage, settingsPage, privacyPage, aboutPage, notFound } from './src/pages.mjs';
+import { home, gamesPage, playPage, appsPage, proxyPage, settingsPage, privacyPage, aboutPage, notFound, catalogue, gameCard } from './src/pages.mjs';
 
 const PORT = Number(process.env.OSMIUM_PORT || 9050);
 const HOST = '127.0.0.1';
@@ -136,10 +136,37 @@ const server = http.createServer((req, res) => {
   }
   if (pathname === '/games') {
     const q = url.searchParams.get('q') || '';
-    const f = url.searchParams.get('f') || 'all';
-    const s = url.searchParams.get('s') || 'az';
-    const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
-    sendText(req, res, render(`games:${q}:${f}:${s}:${page}`, () => gamesPage(catalog, { q, filter: f, sort: s, page })));
+    const f = ['all', 'art', 'new'].includes(url.searchParams.get('f')) ? url.searchParams.get('f') : 'all';
+    const s = ['az', 'za', 'cur'].includes(url.searchParams.get('s')) ? url.searchParams.get('s') : 'az';
+    sendText(req, res, render(`games:${q}:${f}:${s}`, () => gamesPage(catalog, { q, filter: f, sort: s })));
+    return;
+  }
+  if (pathname === '/api/games') {
+    const q = url.searchParams.get('q') || '';
+    const f = ['all', 'art', 'new'].includes(url.searchParams.get('f')) ? url.searchParams.get('f') : 'all';
+    const s = ['az', 'za', 'cur'].includes(url.searchParams.get('s')) ? url.searchParams.get('s') : 'az';
+    const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+    const limit = Math.min(48, Math.max(1, Number(url.searchParams.get('limit')) || 24));
+    const list = catalogue(catalog, { q, filter: f, sort: s });
+    const slice = list.slice(offset, offset + limit);
+    const body = JSON.stringify({
+      html: slice.map((game) => gameCard(game)).join(''),
+      next: offset + slice.length,
+      total: list.length,
+      hasMore: offset + slice.length < list.length,
+    });
+    const gzip = zlib.gzipSync(body, { level: 6 });
+    const wantsGzip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+    const payload = wantsGzip ? gzip : Buffer.from(body);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Encoding': wantsGzip ? 'gzip' : 'identity',
+      'Content-Length': payload.length,
+      'Cache-Control': 'no-store',
+      Vary: 'Accept-Encoding',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(req.method === 'HEAD' ? undefined : payload);
     return;
   }
   if (pathname.startsWith('/play/')) {

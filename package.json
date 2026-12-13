@@ -8,7 +8,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "node server.mjs",
-    "test": "node test/check.mjs && node test/catalog.mjs",
+    "test": "node test/check.mjs && node test/catalog.mjs && node test/controls.mjs",
     "service:install": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File server/install-service.ps1",
     "service:remove": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File server/remove-service.ps1",
     "shots": "node scripts/shots.mjs",

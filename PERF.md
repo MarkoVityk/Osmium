@@ -99,3 +99,121 @@ These are honest limits of this pass: the page still takes about 0.7 s to first
 paint on an unthrottled machine and 2.3 s on Slow 4G with a 4x CPU cut. That is
 1.9× faster to paint and 3.7× faster to interactive than the old build, and
 29× lighter on the first load.
+
+## Follow-up pass: continuous catalogue and the bottom dock (superseded by the final pass below)
+
+Measured 2026-12-13 after the shell changed to a bottom dock and `/games`
+became one continuous feed. Script: `scripts/scroll.mjs`; raw runs:
+`audit/scroll.json` and `audit/scroll-load-{home,games}-{1,2,3}.json`.
+The service was restarted so the inlined stylesheet was the final one.
+Some earlier gaps in this file are now closed: HTML answers `304`, the idle
+search prefetch is gone, and `/assets` is served from `src/assets`.
+
+### First load (medians of 3, 1440 px, Slow 4G, 4x CPU)
+
+| Page | Requests | Transfer | FCP | TTI | CLS | Style+layout |
+| --- | --- | --- | --- | --- | --- | --- |
+| home | 12 | 93 KB | 2,144 ms | 2,450 ms | 0.000 | 1,285 ms |
+| games | 9 | 65 KB | 2,112 ms | 2,470 ms | 0.022 | 1,256 ms |
+
+### Scrolling (`/games`, 1440x900, 60 px every 100 ms)
+
+| Measure | Result |
+| --- | --- |
+| Cards on arrival, before scrolling | 60 (24 server-rendered + first feed batch) |
+| Cards after 30 s | 672 |
+| Cards after 60 s | 1,248 |
+| Duplicate card ids | 0 of 1,248 |
+| API requests in 60 s | 34 |
+| Most API requests in flight at once | 1 |
+| Longest long task during scrolling | 0 ms (no long task over 50 ms) |
+| FPS during a 5 s scroll window | 60.0 |
+| Worst 1 s frame bucket while scrolling | 60 |
+| JS heap when the 500th card arrived | 1.5 MB |
+| JS heap after 1,248 cards | 1.8 MB |
+| Feed error line shown | no |
+| Feed loading line stuck | no |
+| End-of-catalogue line | not reached (1,248 of 2,549) |
+
+### Targets
+
+| Target | Result | Pass |
+| --- | --- | --- |
+| First load ≤ 100 KB | 93 KB home, 65 KB games | yes |
+| Requests ≤ 12 | 12 home, 9 games | yes |
+| FCP ≤ 2.5 s | 2.14 s home, 2.11 s games | yes |
+| TTI ≤ 3.0 s | 2.45 s home, 2.47 s games | yes |
+| CLS < 0.01 | 0.000 home, **0.022 games** | home yes, games no |
+| FPS ≥ 55 | 60.0 | yes |
+| Longest scroll task < 50 ms | 0 ms | yes |
+| Memory after 500 cards < 80 MB | 1.5 MB heap | yes |
+
+The games-page CLS is over target. The shift comes from the first feed batch
+landing after first paint and from the font swap; the card boxes themselves
+have fixed aspect ratios. The next change should reserve the grid's first rows
+or hold the first batch until the grid has its real card height.
+
+One earlier run of the same script, taken before the new stylesheet landed,
+stopped at 48 cards after a single batch: the sentinel was still visible when
+the batch was appended, so no new intersection event followed. It did not
+recur in the two later runs (672 and 1,248 cards), but the observer should
+still check the sentinel after every append and load again if it is in view.
+
+## Final pass: six picks, a quiet first screen, full restore
+
+Measured 2026-12-13 after the last changes, with the service restarted so the
+inlined stylesheet and script were final. Same method as above. Medians of
+three runs for first load; `scripts/scroll.mjs --seconds 60` for the feed.
+
+### First load (1440 px, Slow 4G, 4x CPU)
+
+| Page | Requests | Transfer | FCP | TTI | CLS | Style+layout |
+| --- | --- | --- | --- | --- | --- | --- |
+| home | 9 | 75 KB | 2,088 ms | 3,418 ms | 0.000 | 1,705 ms |
+| games | 5 | 40 KB | 2,036 ms | 2,331 ms | 0.000 | 1,717 ms |
+
+Home carries six thumbnails instead of twelve, so it is 75 KB rather than 123 KB.
+Games carries three lazy images at first paint and 36 server-rendered cards.
+The earlier games CLS of 0.022 came from the footer: the first feed batch landed
+right after paint and pushed it off screen. The observer is now armed by the
+first scroll, so nothing appends under the reader on arrival, and CLS is 0.000.
+
+Home TTI is over the 3.0 s target. The two long tasks are 116 ms at 2.19 s and
+59 ms at 3.38 s; both follow image decode on the 4x CPU cut, not scripting
+(script time is 10–20 ms). At 1x CPU the same page paints in about 0.7 s.
+
+### Scrolling (`/games`, 1440x900, 60 px every 100 ms, 60 s)
+
+| Measure | Result |
+| --- | --- |
+| Cards on arrival | 36 (six rows, server-rendered) |
+| Cards after 30 s | 750 |
+| Cards after 60 s | 1,422 |
+| Duplicate card ids | 0 of 1,422 |
+| API requests in 60 s | 33 |
+| Most API requests in flight at once | 1 |
+| Longest long task during scrolling | 0 ms |
+| FPS during a 5 s scroll window | 60.1 |
+| Worst 1 s frame bucket | 60 |
+| JS heap when the 500th card arrived | 1.4 MB |
+| JS heap after 1,422 cards | 2.3 MB |
+| Error line shown / loading stuck | no / no |
+| End-of-catalogue line | not reached (1,422 of 2,549) |
+
+### Targets
+
+| Target | Result | Pass |
+| --- | --- | --- |
+| First load ≤ 100 KB | 75 KB home, 40 KB games | yes |
+| Requests ≤ 12 | 9 home, 5 games | yes |
+| FCP ≤ 2.5 s | 2.09 s home, 2.04 s games | yes |
+| TTI ≤ 3.0 s | **3.42 s home**, 2.33 s games | games yes, home no |
+| CLS < 0.01 | 0.000 on both | yes |
+| FPS ≥ 55 | 60.1 | yes |
+| Longest scroll task < 50 ms | 0 ms | yes |
+| Memory after 500 cards < 80 MB | 1.4 MB heap | yes |
+
+Restore was rechecks separately: 288 cards at `scrollY=5919`, open a card, press
+back, and the catalogue returns with 324 cards at `scrollY=5919`. The restore
+loop now rebuilds every saved batch before scrolling; the earlier version
+stopped after one extra batch and landed at the top of the rebuilt grid.
