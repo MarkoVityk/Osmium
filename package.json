@@ -1,0 +1,17 @@
+{
+  "name": "osmium",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A small, fast arcade of browser games, served from 127.0.0.1:9050.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server.mjs",
+    "test": "node test/check.mjs && node test/catalog.mjs",
+    "service:install": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File server/install-service.ps1",
+    "service:remove": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File server/remove-service.ps1",
+    "shots": "node scripts/shots.mjs",
+    "measure": "node scripts/measure.mjs"
+  }
+}

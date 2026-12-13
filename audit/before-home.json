@@ -1,0 +1,1 @@
+{"label":"original-home","url":"http://127.0.0.1:9031/","width":1440,"requests":32,"transferKB":3024,"fcp":4488,"dcl":10570,"load":15991,"tti":10609,"cls":0.9269,"nodes":675,"htmlBytes":99693,"renderMs":null,"wallMs":17358,"types":{"Document":5,"Stylesheet":1,"Image":12,"Script":9,"Fetch":2,"Ping":1,"Other":1,"XHR":1}}

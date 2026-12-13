@@ -1,0 +1,19 @@
+signed out: GET https://osbeta001.marko.win/ -> final 200 https://osbeta001.marko.win/login
+signed out: gate form=true, osmium content=false
+login page: 200, csrf token=present
+sign in: POST /login -> 303, location=/
+signed in: GET https://osbeta001.marko.win/ -> 200, title="osmium · browser games", osmium content=true
+signed in: GET https://osbeta001.marko.win/games -> 200, catalogue=true, cards=60
+marko.win: 200, gate=false, news page
+www.marko.win: 200, gate=false, news page
+manage.marko.win: 200, gate=true
+dameon.marko.win: 200, gate=true
+coding.marko.win: 200, gate=true
+panel.marko.win: 200, gate=true
+tmp.marko.win: 200, gate=true
+evo2.marko.win: 200, gate=true
+gateway health: 200 {"status":"ok","gated":7,"sessions":41}
+---
+service Osmium: auto start, LocalSystem, AppExit Default Restart, restart delay 5000, logs osmium/logs/
+restart-on-failure: killed node pid 40876, service restarted, /healthz uptimeSeconds=5, state RUNNING
+note: logs/service-err-20261213T142800.845.log shows one crash on a malformed URI path (decodeURIComponent threw, service restarted). server.mjs is owned by another agent; reported, not edited.
